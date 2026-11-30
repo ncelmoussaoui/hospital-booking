@@ -24,7 +24,8 @@ Legende: `[x]` = erledigt ✅ · `[ ]` = offen
 
 *Ergebnis: Live-Link mit Swagger-Doku (`/docs`), schon vorzeigbar*
 
-- [ ] **1. Git und GitHub einrichten**, erster Commit 👉 *Hier geht es weiter*
+- [x] 1. Git und GitHub einrichten, erster Commit ✅
+  - Privates Repo: https://github.com/ncelmoussaoui/hospital-booking (später öffentlich schalten)
 - [ ] **2. Alembic-Migrationen statt `create_all`** 👉 *Hier geht es weiter*
 - [ ] 3. Ärzte und Fachgebiete: CRUD-Endpunkte + Tests
 - [ ] 4. Patienten: CRUD-Endpunkte + Tests
