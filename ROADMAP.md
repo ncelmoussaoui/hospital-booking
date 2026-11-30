@@ -26,8 +26,10 @@ Legende: `[x]` = erledigt ✅ · `[ ]` = offen
 
 - [x] 1. Git und GitHub einrichten, erster Commit ✅
   - Privates Repo: https://github.com/ncelmoussaoui/hospital-booking (später öffentlich schalten)
-- [ ] **2. Alembic-Migrationen statt `create_all`** 👉 *Hier geht es weiter*
-- [ ] 3. Ärzte und Fachgebiete: CRUD-Endpunkte + Tests
+- [x] 2. Alembic-Migrationen statt `create_all` ✅
+  - Ordner `migrations/`, DB-Adresse kommt aus `.env` (nicht aus `alembic.ini`)
+  - Bestehende (leere) Tabellen mit `alembic stamp head` übernommen
+- [ ] **3. Ärzte und Fachgebiete: CRUD-Endpunkte + Tests** 👉 *Hier geht es weiter*
 - [ ] 4. Patienten: CRUD-Endpunkte + Tests
 - [ ] 5. Termin-Slots anlegen und freie Termine anzeigen + Tests
 - [ ] 6. ⭐ Buchung + Doppelbuchungsschutz + Test für gleichzeitige Buchungen
@@ -82,6 +84,16 @@ Legende: `[x]` = erledigt ✅ · `[ ]` = offen
 # Datenbank starten / Status prüfen
 docker compose up -d
 docker compose ps
+
+# Datenbank auf den neuesten Stand bringen (Tabellen anlegen/ändern)
+alembic upgrade head
+
+# Nach einer Änderung an den Models: neue Migration erzeugen
+alembic revision --autogenerate -m "Was hat sich geändert"
+
+# Welche Migration ist aktiv? / Passen Models und DB zusammen?
+alembic current
+alembic check
 
 # Server starten
 uvicorn app.main:app --reload
