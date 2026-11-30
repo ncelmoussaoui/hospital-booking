@@ -1,0 +1,90 @@
+# 🏥 Roadmap: Terminbuchung für Krankenhäuser
+
+**Stand:** 27.11.2026
+**Ziel:** Portfolio-Projekt, das nach jedem Meilenstein vorzeigbar ist
+**Stack:** FastAPI · PostgreSQL · Docker · pgvector · LLM-Agent · React
+
+Legende: `[x]` = erledigt ✅ · `[ ]` = offen
+
+---
+
+## ✅ Bereits erledigt (Grundlagen)
+
+- [x] Projektgerüst (FastAPI, `pyproject.toml`, `.venv`, `.env`) ✅
+- [x] PostgreSQL in Docker (`docker-compose.yml`, Container `hospital_db`) ✅
+- [x] Datenmodelle mit SQLModel (`doctor`, `patient`, `slot`, `appointment`) ✅
+- [x] Datenbank-Verbindung hergestellt ✅
+  - Problem: Windows-PostgreSQL 17 und Docker belegten beide Port 5432
+  - Lösung: Docker läuft jetzt auf Port **5433** (`docker-compose.yml` + `.env` angepasst)
+  - Test: Tabellen wurden erfolgreich angelegt
+
+---
+
+## 🟢 Meilenstein 1: Backend fertig und live (13 Schritte)
+
+*Ergebnis: Live-Link mit Swagger-Doku (`/docs`), schon vorzeigbar*
+
+- [ ] **1. Git und GitHub einrichten**, erster Commit 👉 *Hier geht es weiter*
+- [ ] 2. Alembic-Migrationen statt `create_all`
+- [ ] 3. Ärzte und Fachgebiete: CRUD-Endpunkte + Tests
+- [ ] 4. Patienten: CRUD-Endpunkte + Tests
+- [ ] 5. Termin-Slots anlegen und freie Termine anzeigen + Tests
+- [ ] 6. ⭐ Buchung + Doppelbuchungsschutz + Test für gleichzeitige Buchungen
+- [ ] 7. Termine stornieren und umbuchen
+- [ ] 8. Login und Rollen (Patient, Arzt, Admin) mit JWT und gehashten Passwörtern
+- [ ] 9. Fehlerbehandlung, Validierung, Testdaten-Skript (Seed)
+- [ ] 10. CI mit GitHub Actions (Tests bei jedem Push)
+- [ ] 11. Dockerfile fürs Backend, Backend + DB zusammen in `docker-compose`
+      *(teilweise vorbereitet: Datenbank-Container läuft schon)*
+- [ ] 12. ⭐ Deployment (z. B. Render, Railway oder Fly.io) → Live-Link
+- [ ] 13. README v1: Architektur-Diagramm, Live-Link, Startanleitung, Datenschutz-Hinweis
+
+---
+
+## 🎨 Meilenstein 2: React-Frontend (6 Schritte)
+
+*Ergebnis: klickbare App für Recruiter und Kunden*
+
+- [ ] 14. Vite-Setup, Ordnerstruktur, API-Anbindung ans Backend (keine Mock-Daten)
+- [ ] 15. Layout (Header, Footer) + Ärzteliste mit Filter und Suche
+- [ ] 16. Arzt-Detailansicht + Terminauswahl (Kalender)
+- [ ] 17. Login und Registrierung
+- [ ] 18. Buchungsformular, Bestätigung, „Meine Termine“ mit Stornieren
+- [ ] 19. Styling, mobile Ansicht, Frontend deployen, Screenshots ins README
+
+---
+
+## 🧠 Meilenstein 3: KI (4 Schritte)
+
+*Ergebnis: das Extra, das dich von anderen abhebt*
+
+- [ ] 20. pgvector aktivieren, Embeddings für Fachgebiete
+- [ ] 21. Endpunkt „Symptome → passendes Fachgebiet vorschlagen“ (Hinweis: **keine Diagnose**)
+- [ ] 22. KI-Agent mit Tool-Calling: Ärzte suchen, freie Termine prüfen, buchen (erst nach Bestätigung durch den Nutzer)
+- [ ] 23. Chat im Frontend, Tests, Deployment, README final mit Demo-GIF oder -Video
+
+---
+
+## 📌 Arbeitsregeln
+
+- Ein Schritt = ein Commit auf GitHub
+- Tests direkt in jedem Schritt schreiben, nicht erst am Ende
+- Nach Schritt 13 ist das Projekt schon bewerbungsreif, alles danach ist Bonus
+- Datenschutz: nur Testdaten verwenden, nie echte Patientendaten
+
+## 🛠️ Nützliche Befehle
+
+```powershell
+# Umgebung aktivieren
+.\.venv\Scripts\Activate.ps1
+
+# Datenbank starten / Status prüfen
+docker compose up -d
+docker compose ps
+
+# Server starten
+uvicorn app.main:app --reload
+
+# Wer belegt einen Port?
+Get-NetTCPConnection -LocalPort 5433 -State Listen
+```
