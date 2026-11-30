@@ -1,6 +1,6 @@
 # 🏥 Roadmap: Terminbuchung für Krankenhäuser
 
-**Stand:** 27.11.2026
+**Stand:** 30.11.2026
 **Ziel:** Portfolio-Projekt, das nach jedem Meilenstein vorzeigbar ist
 **Stack:** FastAPI · PostgreSQL · Docker · pgvector · LLM-Agent · React
 
@@ -25,7 +25,7 @@ Legende: `[x]` = erledigt ✅ · `[ ]` = offen
 *Ergebnis: Live-Link mit Swagger-Doku (`/docs`), schon vorzeigbar*
 
 - [ ] **1. Git und GitHub einrichten**, erster Commit 👉 *Hier geht es weiter*
-- [ ] 2. Alembic-Migrationen statt `create_all`
+- [ ] **2. Alembic-Migrationen statt `create_all`** 👉 *Hier geht es weiter*
 - [ ] 3. Ärzte und Fachgebiete: CRUD-Endpunkte + Tests
 - [ ] 4. Patienten: CRUD-Endpunkte + Tests
 - [ ] 5. Termin-Slots anlegen und freie Termine anzeigen + Tests
