@@ -33,3 +33,9 @@ dev = [
     "pytest>=8.3",
     "httpx>=0.27",
 ]
+
+# pytest-Einstellungen: Tests liegen in tests/, und der Projektordner kommt
+# in den Suchpfad, damit `from app...` in den Tests funktioniert.
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]

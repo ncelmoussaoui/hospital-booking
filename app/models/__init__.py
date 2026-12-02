@@ -1,16 +1,25 @@
 # Zentrale Export-Datei für das models-Paket: bündelt alle Models + Enums.
 # Erlaubt sauberen Import: `from app.models import Patient, Slot, ...`
 # __all__ steuert, was bei `from app.models import *` exportiert wird (und für IDEs/Autocomplete).
+# Wichtig: Alembic importiert dieses Paket – nur Tabellen, die hier stehen, kennt es.
+from .specialty import Specialty, SpecialtyCreate, SpecialtyRead, SpecialtyUpdate
 from .patient import Patient
-from .doctor import Doctor
+from .doctor import Doctor, DoctorCreate, DoctorRead, DoctorUpdate
 from .slot import Slot, SlotStatus
 from .appointment import Appointment, AppointmentStatus
 
 __all__ = [
-    "Patient", 
-    "Doctor", 
-    "Slot", 
-    "SlotStatus", 
-    "Appointment", 
-    "AppointmentStatus"
+    "Specialty",
+    "SpecialtyCreate",
+    "SpecialtyRead",
+    "SpecialtyUpdate",
+    "Patient",
+    "Doctor",
+    "DoctorCreate",
+    "DoctorRead",
+    "DoctorUpdate",
+    "Slot",
+    "SlotStatus",
+    "Appointment",
+    "AppointmentStatus",
 ]

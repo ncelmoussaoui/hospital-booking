@@ -1,6 +1,6 @@
 # 🏥 Roadmap: Terminbuchung für Krankenhäuser
 
-**Stand:** 30.11.2026
+**Stand:** 02.12.2026
 **Ziel:** Portfolio-Projekt, das nach jedem Meilenstein vorzeigbar ist
 **Stack:** FastAPI · PostgreSQL · Docker · pgvector · LLM-Agent · React
 
@@ -29,8 +29,12 @@ Legende: `[x]` = erledigt ✅ · `[ ]` = offen
 - [x] 2. Alembic-Migrationen statt `create_all` ✅
   - Ordner `migrations/`, DB-Adresse kommt aus `.env` (nicht aus `alembic.ini`)
   - Bestehende (leere) Tabellen mit `alembic stamp head` übernommen
-- [ ] **3. Ärzte und Fachgebiete: CRUD-Endpunkte + Tests** 👉 *Hier geht es weiter*
-- [ ] 4. Patienten: CRUD-Endpunkte + Tests
+- [x] 3. Ärzte und Fachgebiete: CRUD-Endpunkte + Tests ✅
+  - Fachgebiete als eigene Tabelle `specialty`, Arzt verweist per `specialty_id` darauf
+  - Endpunkte in `app/routers/` (`/specialties`, `/doctors?specialty_id=…`)
+  - 22 Tests mit SQLite im Arbeitsspeicher (`tests/`), laufen ohne Docker
+  - Merken für Schritt 5: SQLModel verlangt Zeitangaben **mit Zeitzone** (`timezone.utc`)
+- [ ] **4. Patienten: CRUD-Endpunkte + Tests** 👉 *Hier geht es weiter*
 - [ ] 5. Termin-Slots anlegen und freie Termine anzeigen + Tests
 - [ ] 6. ⭐ Buchung + Doppelbuchungsschutz + Test für gleichzeitige Buchungen
 - [ ] 7. Termine stornieren und umbuchen
@@ -95,8 +99,11 @@ alembic revision --autogenerate -m "Was hat sich geändert"
 alembic current
 alembic check
 
-# Server starten
+# Server starten (danach im Browser: http://127.0.0.1:8000/docs)
 uvicorn app.main:app --reload
+
+# Tests ausführen (brauchen kein Docker)
+pytest -v
 
 # Wer belegt einen Port?
 Get-NetTCPConnection -LocalPort 5433 -State Listen

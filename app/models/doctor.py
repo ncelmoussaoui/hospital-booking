@@ -1,11 +1,32 @@
 # Doctor-Model (SQLModel-Tabelle): speichert Ärzte der Klinik.
-# id = Auto-Increment PK; specialty ist indexed (schnelle Suche/Filter nach Fachrichtung).
-# Pflichtfelder: first_name, last_name, specialty.
+# id = Auto-Increment PK; specialty_id = Fremdschlüssel auf specialty.id
+# (indexed, damit die Suche/Filter nach Fachgebiet schnell ist).
+# Pflichtfelder: first_name, last_name, specialty_id.
+#
+# Gleiches Muster wie bei Specialty: Base / Tabelle / Create / Read / Update.
 from typing import Optional
 from sqlmodel import SQLModel, Field
 
-class Doctor(SQLModel, table=True):
+
+class DoctorBase(SQLModel):
+    first_name: str = Field(min_length=1, max_length=100)
+    last_name: str = Field(min_length=1, max_length=100)
+    specialty_id: int = Field(foreign_key="specialty.id", index=True)
+
+
+class Doctor(DoctorBase, table=True):
     id: Optional[int] = Field(default=None, primary_key=True)
-    first_name: str
-    last_name: str
-    specialty: str = Field(index=True)  # z.B. Kardiologie, Dermatologie
+
+
+class DoctorCreate(DoctorBase):
+    pass
+
+
+class DoctorRead(DoctorBase):
+    id: int
+
+
+class DoctorUpdate(SQLModel):
+    first_name: Optional[str] = Field(default=None, min_length=1, max_length=100)
+    last_name: Optional[str] = Field(default=None, min_length=1, max_length=100)
+    specialty_id: Optional[int] = None
