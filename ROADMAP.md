@@ -32,7 +32,7 @@ Legende: `[x]` = erledigt ✅ · `[ ]` = offen
 - [x] 3. Ärzte und Fachgebiete: CRUD-Endpunkte + Tests ✅
   - Fachgebiete als eigene Tabelle `specialty`, Arzt verweist per `specialty_id` darauf
   - Endpunkte in `app/routers/` (`/specialties`, `/doctors?specialty_id=…`)
-  - 22 Tests mit SQLite im Arbeitsspeicher (`tests/`), laufen ohne Docker
+  - 22 Tests mit SQLite im Arbeitsspeicher (`tests/`) – seit Schritt 6 auf Postgres umgestellt
   - Merken für Schritt 5: SQLModel verlangt Zeitangaben **mit Zeitzone** (`timezone.utc`)
 - [x] 4. Patienten: CRUD-Endpunkte + Tests ✅
   - Endpunkte `/patients` in `app/routers/patients.py`, 16 neue Tests (insgesamt 38)
@@ -45,8 +45,17 @@ Legende: `[x]` = erledigt ✅ · `[ ]` = offen
   - Zeiten nur MIT Zeitzone (sonst 422), Speicherung und Antwort in UTC
   - Überschneidungs-Schutz pro Arzt (409): `A.start < B.end UND A.end > B.start`
   - Gebuchter Slot kann nicht gelöscht werden (409)
-- [ ] **6. ⭐ Buchung + Doppelbuchungsschutz + Test für gleichzeitige Buchungen** 👉 *Hier geht es weiter*
-- [ ] 7. Termine stornieren und umbuchen
+- [x] 6. ⭐ Buchung + Doppelbuchungsschutz + Test für gleichzeitige Buchungen ✅
+  - Endpunkte `/appointments` in `app/routers/appointments.py` (buchen, auflisten, einzeln holen)
+  - Zwei Sicherungen: `SELECT … FOR UPDATE` (Slot sperren) + `unique` auf `appointment.slot_id`
+  - Test: 10 gleichzeitige Buchungen auf einen Slot → genau 1× 201, 9× 409
+    (Gegenprobe gemacht: ohne Sicherungen wird der Test rot)
+  - Tests laufen jetzt gegen echtes Postgres (Datenbank `hospital_test`, wird automatisch
+    angelegt) → **Docker muss für `pytest` laufen**. Insgesamt 72 Tests.
+- [ ] **7. Termine stornieren und umbuchen** 👉 *Hier geht es weiter*
+  - Achtung: `unique` auf `appointment.slot_id` verhindert, dass ein stornierter Slot
+    neu gebucht wird → beim Stornieren muss das gelöst werden (z. B. Regel nur für
+    nicht-stornierte Termine = „partieller Index“, braucht eine Migration)
 - [ ] 8. Login und Rollen (Patient, Arzt, Admin) mit JWT und gehashten Passwörtern
 - [ ] 9. Fehlerbehandlung, Validierung, Testdaten-Skript (Seed)
 - [ ] 10. CI mit GitHub Actions (Tests bei jedem Push)
@@ -111,7 +120,7 @@ alembic check
 # Server starten (danach im Browser: http://127.0.0.1:8000/docs)
 uvicorn app.main:app --reload
 
-# Tests ausführen (brauchen kein Docker)
+# Tests ausführen (seit Schritt 6: Docker muss laufen, Test-DB "hospital_test")
 pytest -v
 
 # Wer belegt einen Port?
