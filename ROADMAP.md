@@ -52,11 +52,14 @@ Legende: `[x]` = erledigt ✅ · `[ ]` = offen
     (Gegenprobe gemacht: ohne Sicherungen wird der Test rot)
   - Tests laufen jetzt gegen echtes Postgres (Datenbank `hospital_test`, wird automatisch
     angelegt) → **Docker muss für `pytest` laufen**. Insgesamt 72 Tests.
-- [ ] **7. Termine stornieren und umbuchen** 👉 *Hier geht es weiter*
-  - Achtung: `unique` auf `appointment.slot_id` verhindert, dass ein stornierter Slot
-    neu gebucht wird → beim Stornieren muss das gelöst werden (z. B. Regel nur für
-    nicht-stornierte Termine = „partieller Index“, braucht eine Migration)
-- [ ] 8. Login und Rollen (Patient, Arzt, Admin) mit JWT und gehashten Passwörtern
+- [x] 7. Termine stornieren und umbuchen ✅
+  - `POST /appointments/{id}/cancel` → Termin „cancelled“, Slot wieder frei
+  - `POST /appointments/{id}/reschedule` mit `{"slot_id": …}` → gleicher Termin, neuer Slot
+  - Nur geplante Termine in der Zukunft sind änderbar (sonst 409)
+  - Migration: partieller Unique-Index `uq_appointment_active_slot`
+    (pro Slot höchstens EIN nicht-stornierter Termin) → stornierte Slots wieder buchbar
+  - 13 neue Tests (insgesamt 85), inkl. 10 gleichzeitige Umbuchungen auf einen Slot
+- [ ] **8. Login und Rollen (Patient, Arzt, Admin) mit JWT und gehashten Passwörtern** 👉 *Hier geht es weiter*
 - [ ] 9. Fehlerbehandlung, Validierung, Testdaten-Skript (Seed)
 - [ ] 10. CI mit GitHub Actions (Tests bei jedem Push)
 - [ ] 11. Dockerfile fürs Backend, Backend + DB zusammen in `docker-compose`

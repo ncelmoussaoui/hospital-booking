@@ -9,10 +9,11 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 from sqlalchemy import event
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 from sqlmodel import select
 
-from app.models import Appointment, Slot, SlotStatus
+from app.models import Appointment, AppointmentStatus, Slot, SlotStatus
 
 # Morgen um 9:00 Uhr UTC – Ausgangspunkt für alle Slots in diesen Tests
 TOMORROW_9 = (datetime.now(timezone.utc) + timedelta(days=1)).replace(
@@ -190,3 +191,163 @@ def test_list_appointments_of_patient_sorted_by_time(client, patient, doctor):
 
     mine = client.get("/appointments", params={"patient_id": patient["id"]}).json()
     assert [a["slot_id"] for a in mine] == [early["id"], late["id"]]
+
+
+# --- Schritt 7: Stornieren -------------------------------------------------
+
+def cancel(client, appointment_id):
+    return client.post(f"/appointments/{appointment_id}/cancel")
+
+
+def test_cancel_appointment(client, patient, slot):
+    appointment = book(client, patient["id"], slot["id"]).json()
+    response = cancel(client, appointment["id"])
+    assert response.status_code == 200
+    assert response.json()["status"] == "cancelled"
+    # Der Slot ist wieder frei und taucht bei den freien Terminen auf
+    assert client.get(f"/slots/{slot['id']}").json()["status"] == "available"
+    assert [s["id"] for s in client.get("/slots", params={"status": "available"}).json()] == [slot["id"]]
+
+
+def test_cancelled_slot_can_be_booked_again(client, patient, slot):
+    """Das hat der partielle Unique-Index möglich gemacht."""
+    first = book(client, patient["id"], slot["id"]).json()
+    cancel(client, first["id"])
+
+    other = make_patient(client, insurance_number="B987654321")
+    response = book(client, other["id"], slot["id"])
+    assert response.status_code == 201
+    # Der stornierte Termin bleibt als Verlauf erhalten
+    assert client.get(f"/appointments/{first['id']}").json()["status"] == "cancelled"
+
+
+def test_cancel_twice_gives_409(client, patient, slot):
+    appointment = book(client, patient["id"], slot["id"]).json()
+    assert cancel(client, appointment["id"]).status_code == 200
+    assert cancel(client, appointment["id"]).status_code == 409
+
+
+def test_cancel_unknown_appointment_gives_404(client):
+    assert cancel(client, 999).status_code == 404
+
+
+def make_past_appointment(session, patient_id, doctor_id):
+    """Termin von gestern direkt in die DB schreiben (per API nicht möglich)."""
+    start = datetime.now(timezone.utc) - timedelta(days=1)
+    past = Slot(
+        doctor_id=doctor_id, start_time=start, end_time=start + timedelta(minutes=30),
+        status=SlotStatus.BOOKED,
+    )
+    session.add(past)
+    session.commit()
+    appointment = Appointment(patient_id=patient_id, slot_id=past.id)
+    session.add(appointment)
+    session.commit()
+    return appointment.id
+
+
+def test_cancel_past_appointment_gives_409(client, session, patient, doctor):
+    appointment_id = make_past_appointment(session, patient["id"], doctor["id"])
+    assert cancel(client, appointment_id).status_code == 409
+
+
+# --- Schritt 7: Umbuchen ---------------------------------------------------
+
+def reschedule(client, appointment_id, slot_id):
+    return client.post(f"/appointments/{appointment_id}/reschedule", json={"slot_id": slot_id})
+
+
+def slot_status(client, slot_id):
+    return client.get(f"/slots/{slot_id}").json()["status"]
+
+
+def test_reschedule_appointment(client, patient, doctor, slot):
+    appointment = book(client, patient["id"], slot["id"]).json()
+    new_slot = make_slot(client, doctor["id"], 60)
+
+    response = reschedule(client, appointment["id"], new_slot["id"])
+    assert response.status_code == 200
+    data = response.json()
+    assert data["id"] == appointment["id"]  # derselbe Termin, nur neuer Slot
+    assert data["slot_id"] == new_slot["id"]
+    assert data["status"] == "scheduled"
+    assert slot_status(client, slot["id"]) == "available"  # alter Slot wieder frei
+    assert slot_status(client, new_slot["id"]) == "booked"
+
+
+def test_reschedule_to_booked_slot_gives_409_and_changes_nothing(client, patient, doctor, slot):
+    appointment = book(client, patient["id"], slot["id"]).json()
+    other = make_patient(client, insurance_number="B987654321")
+    taken = make_slot(client, doctor["id"], 60)
+    book(client, other["id"], taken["id"])
+
+    assert reschedule(client, appointment["id"], taken["id"]).status_code == 409
+    # Alles wie vorher: Termin im alten Slot, alter Slot weiter belegt
+    assert client.get(f"/appointments/{appointment['id']}").json()["slot_id"] == slot["id"]
+    assert slot_status(client, slot["id"]) == "booked"
+
+
+def test_reschedule_to_unknown_slot_gives_404(client, patient, slot):
+    appointment = book(client, patient["id"], slot["id"]).json()
+    assert reschedule(client, appointment["id"], 999).status_code == 404
+
+
+def test_reschedule_to_same_slot_gives_422(client, patient, slot):
+    appointment = book(client, patient["id"], slot["id"]).json()
+    assert reschedule(client, appointment["id"], slot["id"]).status_code == 422
+
+
+def test_reschedule_cancelled_appointment_gives_409(client, patient, doctor, slot):
+    appointment = book(client, patient["id"], slot["id"]).json()
+    cancel(client, appointment["id"])
+    new_slot = make_slot(client, doctor["id"], 60)
+    assert reschedule(client, appointment["id"], new_slot["id"]).status_code == 409
+
+
+def test_reschedule_past_appointment_gives_409(client, session, patient, doctor):
+    appointment_id = make_past_appointment(session, patient["id"], doctor["id"])
+    new_slot = make_slot(client, doctor["id"], 60)
+    assert reschedule(client, appointment_id, new_slot["id"]).status_code == 409
+
+
+def test_concurrent_reschedules_to_same_slot_only_one_wins(client, session, doctor):
+    """10 Patienten mit je einem Termin wollen GLEICHZEITIG auf denselben Slot umbuchen."""
+    target = make_slot(client, doctor["id"], 24 * 60)  # übermorgen 9:00
+    appointments = []
+    for i in range(10):
+        p = make_patient(client, insurance_number=f"P{i:09d}")
+        s = make_slot(client, doctor["id"], i * 30)
+        appointments.append(book(client, p["id"], s["id"]).json())
+
+    start_line = threading.Barrier(len(appointments))
+
+    def try_to_reschedule(appointment):
+        start_line.wait()
+        return reschedule(client, appointment["id"], target["id"]).status_code
+
+    with slow_commits(), ThreadPoolExecutor(max_workers=len(appointments)) as pool:
+        status_codes = list(pool.map(try_to_reschedule, appointments))
+
+    assert sorted(status_codes) == [200] + [409] * 9
+    active = session.exec(
+        select(Appointment).where(
+            Appointment.slot_id == target["id"], Appointment.status != AppointmentStatus.CANCELLED
+        )
+    ).all()
+    assert len(active) == 1
+
+
+# --- Schritt 7: Die Regel in der Datenbank selbst --------------------------
+
+def test_database_allows_only_one_active_appointment_per_slot(client, session, patient, slot):
+    """Prüft den partiellen Unique-Index direkt – ohne API.
+    Erlaubt: beliebig viele STORNIERTE Termine + höchstens EIN aktiver pro Slot."""
+    session.add(Appointment(patient_id=patient["id"], slot_id=slot["id"], status=AppointmentStatus.CANCELLED))
+    session.add(Appointment(patient_id=patient["id"], slot_id=slot["id"], status=AppointmentStatus.CANCELLED))
+    session.add(Appointment(patient_id=patient["id"], slot_id=slot["id"]))
+    session.commit()  # ok
+
+    session.add(Appointment(patient_id=patient["id"], slot_id=slot["id"]))  # zweiter aktiver
+    with pytest.raises(IntegrityError):
+        session.commit()
+    session.rollback()
