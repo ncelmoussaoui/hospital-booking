@@ -89,15 +89,18 @@ Legende: `[x]` = erledigt ✅ · `[ ]` = offen
   - `docker-compose.yml`: neuer Dienst `api` im Profil `app` → `docker compose up -d`
     startet weiter nur die Datenbank
   - CI baut und startet das Image jetzt bei jedem Push (Job `docker`)
-- [ ] **12. ⭐ Deployment (z. B. Render, Railway oder Fly.io) → Live-Link** 👉 *Hier geht es weiter*
-  - Entscheidung: App bei **Render** (Free, Docker) + Datenbank bei **Neon** (Free), beide Frankfurt
+- [x] **12. ⭐ Deployment → Live-Link** ✅
+  - 🌐 **Live:** https://hospital-booking-1sag.onrender.com/docs
+  - App bei **Render** (Free, Docker) + Datenbank bei **Neon** (Free, PostgreSQL 18), beide Frankfurt
     (Render-eigene Gratis-DB wird nach 30 Tagen gelöscht → nicht geeignet)
-  - Code ist vorbereitet ✅: Datenbank-Adressen von Hostern werden automatisch umgewandelt,
+  - Code fürs Internet: Datenbank-Adressen von Hostern werden automatisch umgewandelt,
     Verbindungsprüfung (`pool_pre_ping`), Proxy-Header, Demo-Hinweis in `/docs`,
     `JWT_SECRET_KEY` mind. 32 Zeichen, `python -m app.seed --days 20`
-  - Anleitung zum Einrichten: **`DEPLOYMENT.md`**
-  - Offen: Konten bei Neon + Render anlegen, Live-Link testen
-- [ ] 13. README v1: Architektur-Diagramm, Live-Link, Startanleitung, Datenschutz-Hinweis
+  - Live geprüft: Health, Demo-Logins (Patient + Ärztin), Rollen (403), HTTP → HTTPS
+  - Anleitung und Pflege: **`DEPLOYMENT.md`**
+  - Gelernt: Geheimnisse nur über die Zwischenablage (`| Set-Clipboard`, `Get-Clipboard`),
+    nie auf Screenshots; nach „Reset password“ die neue Adresse auch bei Render eintragen
+- [ ] 13. README v1: Architektur-Diagramm, Live-Link, Startanleitung, Datenschutz-Hinweis 👉 *Hier geht es weiter*
 
 ---
 

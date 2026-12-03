@@ -34,9 +34,10 @@ Besucher ──HTTPS──▶ Render (unser Docker-Image) ──verschlüsselt�
 ## Teil B: App bei Render anlegen
 
 1. Einen **neuen geheimen Schlüssel** erzeugen (NICHT den aus deiner `.env` nehmen –
-   lokal und live sollen verschiedene Schlüssel haben). Im Terminal:
+   lokal und live sollen verschiedene Schlüssel haben). Erst kurz bevor du ihn bei Render
+   einfügst – er geht direkt in die Zwischenablage und erscheint nicht auf dem Bildschirm:
    ```powershell
-   python -c "import secrets; print(secrets.token_hex(32))"
+   python -c "import secrets; print(secrets.token_hex(32))" | Set-Clipboard
    ```
 2. https://render.com öffnen → **Get Started** → **mit GitHub anmelden**
 3. **+ New** → **Web Service** → GitHub verbinden → Zugriff erlauben:
@@ -82,8 +83,13 @@ Das machst du **von deinem PC aus** – das Skript verbindet sich direkt mit Neo
 cd C:\Users\x\Desktop\hospital-booking
 .\.venv\Scripts\Activate.ps1
 
-$env:DATABASE_URL = "HIER-DIE-NEON-ADRESSE"
 $env:APP_ENV = "demo"
+
+# Bei Neon: Connect -> Pooling AUS -> "Copy snippet", danach nichts anderes kopieren
+$env:DATABASE_URL = Get-Clipboard      # Adresse nicht abtippen -> Passwort nie auf dem Bildschirm
+
+# Kontrolle: muss ep-....neon.tech zeigen (ohne "-pooler"), NICHT localhost
+python -c "from app.config import settings; from sqlalchemy import make_url; print('Ziel:', make_url(settings.DATABASE_URL).host)"
 
 python -m app.create_admin deine-admin@example.com   # starkes Passwort wählen!
 python -m app.seed --days 20                         # Demo-Daten für ca. 4 Wochen
@@ -100,3 +106,17 @@ Danach in `/docs` mit `max.mustermann@example.com` / `demo1234` einloggen – fe
 - **Demo-Termine aufgebraucht / abgelaufen?** Teil C wiederholen, aber mit
   `python -m app.seed --reset --days 20` (Admin-Konten bleiben erhalten).
 - **Probleme?** Render → dein Service → **Logs**.
+
+## Fehlerhilfe
+
+| Meldung / Zeichen | Ursache | Lösung |
+|---|---|---|
+| Seite lädt ewig, Render zeigt „Needs attention“ | App startet nicht | Render → **Logs** lesen |
+| `password authentication failed for user 'neondb_owner'` | altes oder falsches Passwort | Neon-Adresse neu kopieren, bei Render unter **Environment** ersetzen → **Save, rebuild and deploy** |
+| `Network is unreachable` bei `2a05:…`-Adressen | Render hat kein IPv6 | harmlos, ignorieren |
+| `Ziel: localhost` bei der Kontrolle | `$env:DATABASE_URL` nicht gesetzt | `$env:DATABASE_URL = Get-Clipboard` |
+| `Ziel: …-pooler…` | Pooling bei Neon wieder an | Schalter auf grau, neu kopieren |
+| `Could not parse SQLAlchemy URL` | etwas anderes in der Zwischenablage (z. B. Screenshot) | bei Neon neu kopieren, direkt danach `Get-Clipboard` |
+
+> 🔑 **Passwort gesehen worden (Chat, Screenshot)?** Bei Neon unter Connect → **Reset password**,
+> dann die neue Adresse **sofort auch bei Render** eintragen – sonst startet die App nicht mehr.
