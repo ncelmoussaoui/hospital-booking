@@ -4,9 +4,13 @@
 #   201 = angelegt · 204 = gelöscht (ohne Inhalt) · 404 = nicht gefunden
 #   409 = Konflikt (Name schon vergeben / noch Ärzte zugeordnet)
 #   422 = ungültige Eingabe (prüft FastAPI automatisch anhand der Schemas)
+#   401/403 = nicht eingeloggt / kein Admin
+#
+# Berechtigungen (Schritt 8): Lesen darf jeder (auch ohne Login), ändern nur Admins.
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlmodel import Session, select
 
+from app.auth import ADMIN_ONLY
 from app.database import get_session
 from app.models import (
     Doctor,
@@ -35,7 +39,9 @@ def ensure_name_is_free(session: Session, name: str, own_id: int | None = None) 
         raise HTTPException(status.HTTP_409_CONFLICT, f"Fachgebiet '{name}' gibt es schon")
 
 
-@router.post("", response_model=SpecialtyRead, status_code=status.HTTP_201_CREATED)
+@router.post(
+    "", response_model=SpecialtyRead, status_code=status.HTTP_201_CREATED, dependencies=[ADMIN_ONLY]
+)
 def create_specialty(data: SpecialtyCreate, session: Session = Depends(get_session)):
     ensure_name_is_free(session, data.name)
     specialty = Specialty.model_validate(data)
@@ -55,7 +61,7 @@ def get_specialty(specialty_id: int, session: Session = Depends(get_session)):
     return get_specialty_or_404(session, specialty_id)
 
 
-@router.patch("/{specialty_id}", response_model=SpecialtyRead)
+@router.patch("/{specialty_id}", response_model=SpecialtyRead, dependencies=[ADMIN_ONLY])
 def update_specialty(
     specialty_id: int, data: SpecialtyUpdate, session: Session = Depends(get_session)
 ):
@@ -71,7 +77,9 @@ def update_specialty(
     return specialty
 
 
-@router.delete("/{specialty_id}", status_code=status.HTTP_204_NO_CONTENT)
+@router.delete(
+    "/{specialty_id}", status_code=status.HTTP_204_NO_CONTENT, dependencies=[ADMIN_ONLY]
+)
 def delete_specialty(specialty_id: int, session: Session = Depends(get_session)):
     specialty = get_specialty_or_404(session, specialty_id)
     has_doctors = session.exec(

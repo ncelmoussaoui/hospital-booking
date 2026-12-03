@@ -6,6 +6,12 @@
 #   409 = Slot nicht (mehr) frei / liegt in der Vergangenheit /
 #         Termin ist schon storniert oder vorbei
 #   422 = ungültige Eingabe (z. B. Umbuchen auf denselben Slot)
+#   401/403 = nicht eingeloggt / keine Berechtigung
+#
+# Berechtigungen (Schritt 8):
+#   Admin    -> alles
+#   Patient  -> nur EIGENE Termine: buchen, sehen, stornieren, umbuchen
+#   Arzt     -> Termine in SEINEN Slots: sehen und stornieren (z. B. wenn er krank ist)
 #
 # ⭐ Schutz vor Doppelbuchungen – zwei Sicherungen:
 #   1. SELECT ... FOR UPDATE: Die Datenbank sperrt die Slot-Zeile, bis die Buchung
@@ -20,6 +26,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session, select
 
+from app.auth import CurrentUser, forbidden, require_role
 from app.database import get_session
 from app.models import (
     Appointment,
@@ -29,6 +36,8 @@ from app.models import (
     AppointmentStatus,
     Slot,
     SlotStatus,
+    User,
+    UserRole,
 )
 from app.routers.patients import get_patient_or_404
 
@@ -52,6 +61,20 @@ def get_appointment_or_404(session: Session, appointment_id: int, lock: bool = F
     if appointment is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Termin nicht gefunden")
     return appointment
+
+
+def ensure_can_access(session: Session, user: User, appointment: Appointment, doctor_allowed: bool = True) -> None:
+    """Darf dieser Benutzer diesen Termin sehen/ändern? Sonst 403.
+    doctor_allowed=False: Ärzte dürfen hier nicht (z. B. beim Umbuchen)."""
+    if user.role == UserRole.ADMIN:
+        return
+    if user.role == UserRole.PATIENT and appointment.patient_id == user.patient_id:
+        return
+    if doctor_allowed and user.role == UserRole.DOCTOR:
+        slot = session.get(Slot, appointment.slot_id)
+        if slot.doctor_id == user.doctor_id:
+            return
+    raise forbidden()
 
 
 def lock_free_slot(session: Session, slot_id: int) -> Slot:
@@ -91,7 +114,13 @@ def commit_or_409(session: Session) -> None:
 
 
 @router.post("", response_model=AppointmentRead, status_code=status.HTTP_201_CREATED)
-def book_appointment(data: AppointmentCreate, session: Session = Depends(get_session)):
+def book_appointment(
+    data: AppointmentCreate,
+    user: User = Depends(require_role(UserRole.PATIENT, UserRole.ADMIN)),
+    session: Session = Depends(get_session),
+):
+    if user.role == UserRole.PATIENT and data.patient_id != user.patient_id:
+        raise forbidden()  # Patienten buchen nur für sich selbst
     get_patient_or_404(session, data.patient_id)
     slot = lock_free_slot(session, data.slot_id)
 
@@ -108,11 +137,18 @@ def book_appointment(data: AppointmentCreate, session: Session = Depends(get_ses
 def list_appointments(
     patient_id: int | None = None,
     appointment_status: AppointmentStatus | None = Query(default=None, alias="status"),
+    *,
+    user: CurrentUser,
     session: Session = Depends(get_session),
 ):
     """Termine auflisten, z. B. "Meine Termine": /appointments?patient_id=1
-    Sortiert nach Termin-Uhrzeit (dafür wird die Slot-Tabelle dazugeholt = JOIN)."""
+    Sortiert nach Termin-Uhrzeit (dafür wird die Slot-Tabelle dazugeholt = JOIN).
+    Patienten sehen immer nur ihre eigenen, Ärzte nur die in ihren Slots."""
     query = select(Appointment).join(Slot)
+    if user.role == UserRole.PATIENT:
+        query = query.where(Appointment.patient_id == user.patient_id)
+    elif user.role == UserRole.DOCTOR:
+        query = query.where(Slot.doctor_id == user.doctor_id)
     if patient_id is not None:
         query = query.where(Appointment.patient_id == patient_id)
     if appointment_status is not None:
@@ -121,15 +157,18 @@ def list_appointments(
 
 
 @router.get("/{appointment_id}", response_model=AppointmentRead)
-def get_appointment(appointment_id: int, session: Session = Depends(get_session)):
-    return get_appointment_or_404(session, appointment_id)
+def get_appointment(appointment_id: int, user: CurrentUser, session: Session = Depends(get_session)):
+    appointment = get_appointment_or_404(session, appointment_id)
+    ensure_can_access(session, user, appointment)
+    return appointment
 
 
 @router.post("/{appointment_id}/cancel", response_model=AppointmentRead)
-def cancel_appointment(appointment_id: int, session: Session = Depends(get_session)):
+def cancel_appointment(appointment_id: int, user: CurrentUser, session: Session = Depends(get_session)):
     """Termin stornieren: Termin bleibt als 'cancelled' im Verlauf,
     der Slot wird wieder frei und kann neu gebucht werden."""
     appointment = get_appointment_or_404(session, appointment_id, lock=True)
+    ensure_can_access(session, user, appointment)
     slot = ensure_changeable(session, appointment)
 
     appointment.status = AppointmentStatus.CANCELLED
@@ -143,12 +182,16 @@ def cancel_appointment(appointment_id: int, session: Session = Depends(get_sessi
 
 @router.post("/{appointment_id}/reschedule", response_model=AppointmentRead)
 def reschedule_appointment(
-    appointment_id: int, data: AppointmentReschedule, session: Session = Depends(get_session)
+    appointment_id: int,
+    data: AppointmentReschedule,
+    user: CurrentUser,
+    session: Session = Depends(get_session),
 ):
     """Termin umbuchen auf einen anderen freien Slot (auch bei einem anderen Arzt).
     Der Termin behält seine id; der alte Slot wird frei, der neue belegt.
     Klappt etwas nicht (z. B. neuer Slot schon weg), bleibt ALLES wie vorher."""
     appointment = get_appointment_or_404(session, appointment_id, lock=True)
+    ensure_can_access(session, user, appointment, doctor_allowed=False)
     old_slot = ensure_changeable(session, appointment)
     if data.slot_id == old_slot.id:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Termin ist schon in diesem Slot")

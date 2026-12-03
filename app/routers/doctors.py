@@ -4,11 +4,15 @@
 # Statuscodes:
 #   201 = angelegt · 204 = gelöscht · 404 = Arzt oder Fachgebiet nicht gefunden
 #   409 = Arzt hat schon Termin-Slots und kann nicht gelöscht werden
+#   401/403 = nicht eingeloggt / kein Admin
+#
+# Berechtigungen (Schritt 8): Lesen darf jeder (auch ohne Login), ändern nur Admins.
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlmodel import Session, select
 
+from app.auth import ADMIN_ONLY
 from app.database import get_session
-from app.models import Doctor, DoctorCreate, DoctorRead, DoctorUpdate, Slot
+from app.models import Doctor, DoctorCreate, DoctorRead, DoctorUpdate, Slot, User
 from app.routers.specialties import get_specialty_or_404
 
 router = APIRouter(prefix="/doctors", tags=["Ärzte"])
@@ -22,7 +26,9 @@ def get_doctor_or_404(session: Session, doctor_id: int) -> Doctor:
     return doctor
 
 
-@router.post("", response_model=DoctorRead, status_code=status.HTTP_201_CREATED)
+@router.post(
+    "", response_model=DoctorRead, status_code=status.HTTP_201_CREATED, dependencies=[ADMIN_ONLY]
+)
 def create_doctor(data: DoctorCreate, session: Session = Depends(get_session)):
     # Gibt es das Fachgebiet überhaupt? Sonst 404 (statt eines DB-Fehlers).
     get_specialty_or_404(session, data.specialty_id)
@@ -47,7 +53,7 @@ def get_doctor(doctor_id: int, session: Session = Depends(get_session)):
     return get_doctor_or_404(session, doctor_id)
 
 
-@router.patch("/{doctor_id}", response_model=DoctorRead)
+@router.patch("/{doctor_id}", response_model=DoctorRead, dependencies=[ADMIN_ONLY])
 def update_doctor(doctor_id: int, data: DoctorUpdate, session: Session = Depends(get_session)):
     doctor = get_doctor_or_404(session, doctor_id)
     changes = data.model_dump(exclude_unset=True)
@@ -63,7 +69,7 @@ def update_doctor(doctor_id: int, data: DoctorUpdate, session: Session = Depends
     return doctor
 
 
-@router.delete("/{doctor_id}", status_code=status.HTTP_204_NO_CONTENT)
+@router.delete("/{doctor_id}", status_code=status.HTTP_204_NO_CONTENT, dependencies=[ADMIN_ONLY])
 def delete_doctor(doctor_id: int, session: Session = Depends(get_session)):
     doctor = get_doctor_or_404(session, doctor_id)
     has_slots = session.exec(select(Slot).where(Slot.doctor_id == doctor_id)).first()
@@ -72,5 +78,10 @@ def delete_doctor(doctor_id: int, session: Session = Depends(get_session)):
             status.HTTP_409_CONFLICT,
             "Arzt hat schon Termin-Slots und kann nicht gelöscht werden",
         )
+    # Hat der Arzt ein Login-Konto, wird es mitgelöscht
+    account = session.exec(select(User).where(User.doctor_id == doctor_id)).first()
+    if account is not None:
+        session.delete(account)
+        session.flush()  # Konto zuerst löschen (es verweist auf den Arzt)
     session.delete(doctor)
     session.commit()

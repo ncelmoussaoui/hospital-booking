@@ -10,6 +10,10 @@
 # JEDEM Test geleert -> jeder Test startet mit leeren Tabellen.
 #
 # Voraussetzung: Docker läuft (docker compose up -d).
+#
+# Login (seit Schritt 8): Der normale `client` ist als ADMIN eingeloggt (darf alles).
+# Für andere Rollen: `login_as(...)` liefert passende Header, `anon_client` ist
+# gar nicht eingeloggt.
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import make_url, text
@@ -21,8 +25,15 @@ import app.models  # noqa: F401  (damit SQLModel alle Tabellen kennt)
 from app.config import settings
 from app.database import get_session
 from app.main import app
+from app.models import User, UserRole
+from app.security import create_access_token, hash_password
 
 TEST_DB_NAME = "hospital_test"
+
+# Ein Passwort für alle Test-Konten. Der Hash wird nur EINMAL berechnet,
+# weil Argon2 absichtlich langsam ist (das bremst Angreifer – und Tests).
+TEST_PASSWORD = "geheim123"
+TEST_PASSWORD_HASH = hash_password(TEST_PASSWORD)
 
 
 def test_database_url() -> URL:
@@ -94,9 +105,48 @@ def client(engine, session):
             yield test_session
 
     app.dependency_overrides[get_session] = get_test_session
-    with TestClient(app) as client:
+    admin = add_user(session, UserRole.ADMIN, "admin@example.com")
+    with TestClient(app, headers=auth_header(admin)) as client:
         yield client
     app.dependency_overrides.clear()
+
+
+@pytest.fixture
+def anon_client(client):
+    """Ein Client OHNE Login (für 401-Tests und öffentliche Endpunkte)."""
+    with TestClient(app) as anon:
+        yield anon
+
+
+def add_user(session, role, email, patient_id=None, doctor_id=None) -> User:
+    """Legt ein Konto direkt in der DB an (Passwort: TEST_PASSWORD)."""
+    user = User(
+        email=email, hashed_password=TEST_PASSWORD_HASH, role=role,
+        patient_id=patient_id, doctor_id=doctor_id,
+    )
+    session.add(user)
+    session.commit()
+    session.refresh(user)
+    return user
+
+
+def auth_header(user: User) -> dict:
+    """Header, mit dem eine Anfrage als dieser Benutzer läuft."""
+    return {"Authorization": f"Bearer {create_access_token(user.id)}"}
+
+
+@pytest.fixture
+def login_as(session):
+    """Konto anlegen und Login-Header zurückgeben, z. B.:
+        headers = login_as(UserRole.PATIENT, patient_id=1)
+        client.get("/appointments", headers=headers)"""
+    counter = iter(range(1, 1000))
+
+    def _login_as(role, patient_id=None, doctor_id=None):
+        user = add_user(session, role, f"{role.value}{next(counter)}@example.com", patient_id, doctor_id)
+        return auth_header(user)
+
+    return _login_as
 
 
 @pytest.fixture

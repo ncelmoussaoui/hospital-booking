@@ -4,15 +4,30 @@
 #   201 = angelegt · 204 = gelöscht · 404 = Slot oder Arzt nicht gefunden
 #   409 = Slot überschneidet sich mit einem anderen / Slot ist schon gebucht
 #   422 = ungültige Eingabe (Zeit ohne Zeitzone, Ende vor Anfang, Vergangenheit)
+#   401/403 = nicht eingeloggt / keine Berechtigung
+#
+# Berechtigungen (Schritt 8):
+#   Freie Termine ansehen: jeder (auch ohne Login)
+#   Anlegen/Löschen: Admin – oder der Arzt selbst, aber nur SEINE Slots
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from pydantic import AwareDatetime
 from sqlmodel import Session, select
 
+from app.auth import forbidden, require_role
 from app.database import get_session
-from app.models import Appointment, Slot, SlotCreate, SlotRead, SlotStatus
+from app.models import Appointment, Slot, SlotCreate, SlotRead, SlotStatus, User, UserRole
 from app.routers.doctors import get_doctor_or_404
 
 router = APIRouter(prefix="/slots", tags=["Termin-Slots"])
+
+
+ADMIN_OR_DOCTOR = require_role(UserRole.ADMIN, UserRole.DOCTOR)
+
+
+def ensure_own_doctor(user: User, doctor_id: int) -> None:
+    """Ein Arzt darf nur seine eigenen Slots verwalten -> sonst 403."""
+    if user.role == UserRole.DOCTOR and user.doctor_id != doctor_id:
+        raise forbidden()
 
 
 def get_slot_or_404(session: Session, slot_id: int) -> Slot:
@@ -46,7 +61,12 @@ def ensure_no_overlap(session: Session, data: SlotCreate) -> None:
 
 
 @router.post("", response_model=SlotRead, status_code=status.HTTP_201_CREATED)
-def create_slot(data: SlotCreate, session: Session = Depends(get_session)):
+def create_slot(
+    data: SlotCreate,
+    user: User = Depends(ADMIN_OR_DOCTOR),
+    session: Session = Depends(get_session),
+):
+    ensure_own_doctor(user, data.doctor_id)
     get_doctor_or_404(session, data.doctor_id)
     ensure_no_overlap(session, data)
     slot = Slot.model_validate(data)
@@ -87,8 +107,13 @@ def get_slot(slot_id: int, session: Session = Depends(get_session)):
 
 
 @router.delete("/{slot_id}", status_code=status.HTTP_204_NO_CONTENT)
-def delete_slot(slot_id: int, session: Session = Depends(get_session)):
+def delete_slot(
+    slot_id: int,
+    user: User = Depends(ADMIN_OR_DOCTOR),
+    session: Session = Depends(get_session),
+):
     slot = get_slot_or_404(session, slot_id)
+    ensure_own_doctor(user, slot.doctor_id)
     has_appointment = session.exec(
         select(Appointment).where(Appointment.slot_id == slot_id)
     ).first()

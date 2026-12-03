@@ -13,6 +13,7 @@ from .appointment import (
     AppointmentReschedule,
     AppointmentStatus,
 )
+from .user import PatientRegister, Token, User, UserCreate, UserRead, UserRole
 
 __all__ = [
     "Specialty",
@@ -36,4 +37,10 @@ __all__ = [
     "AppointmentRead",
     "AppointmentReschedule",
     "AppointmentStatus",
+    "User",
+    "UserRole",
+    "UserRead",
+    "UserCreate",
+    "PatientRegister",
+    "Token",
 ]

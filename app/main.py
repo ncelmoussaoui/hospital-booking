@@ -1,6 +1,6 @@
 from fastapi import FastAPI
 
-from app.routers import appointments, doctors, patients, slots, specialties
+from app.routers import appointments, auth, doctors, patients, slots, specialties
 
 # Die Tabellen legt NICHT mehr die App an, sondern Alembic:
 #   alembic upgrade head
@@ -13,6 +13,7 @@ app = FastAPI(
 )
 
 # Endpunkte aus app/routers/ einbinden
+app.include_router(auth.router)
 app.include_router(specialties.router)
 app.include_router(doctors.router)
 app.include_router(patients.router)

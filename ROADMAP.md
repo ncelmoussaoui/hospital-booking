@@ -59,8 +59,15 @@ Legende: `[x]` = erledigt ✅ · `[ ]` = offen
   - Migration: partieller Unique-Index `uq_appointment_active_slot`
     (pro Slot höchstens EIN nicht-stornierter Termin) → stornierte Slots wieder buchbar
   - 13 neue Tests (insgesamt 85), inkl. 10 gleichzeitige Umbuchungen auf einen Slot
-- [ ] **8. Login und Rollen (Patient, Arzt, Admin) mit JWT und gehashten Passwörtern** 👉 *Hier geht es weiter*
-- [ ] 9. Fehlerbehandlung, Validierung, Testdaten-Skript (Seed)
+- [x] 8. Login und Rollen (Patient, Arzt, Admin) mit JWT und gehashten Passwörtern ✅
+  - Tabelle `user_account` (Migration), Passwörter als Argon2-Hash, Token mit PyJWT
+  - `/auth/register` (Patient), `/auth/token` (Login), `/auth/me`, `/auth/users` (nur Admin)
+  - Öffentlich: Fachgebiete, Ärzte, freie Slots ansehen
+  - Patient: nur eigene Daten + Termine · Arzt: eigene Slots, Termine und nur SEINE Patienten
+  - Erster Admin: `python -m app.create_admin admin@example.com`
+  - Geheimer Schlüssel `JWT_SECRET_KEY` in `.env` (nicht auf GitHub!)
+  - 33 neue Tests (insgesamt 118), Gegenprobe: 5 ausgebaute Prüfungen → jedes Mal rot
+- [ ] **9. Fehlerbehandlung, Validierung, Testdaten-Skript (Seed)** 👉 *Hier geht es weiter*
 - [ ] 10. CI mit GitHub Actions (Tests bei jedem Push)
 - [ ] 11. Dockerfile fürs Backend, Backend + DB zusammen in `docker-compose`
       *(teilweise vorbereitet: Datenbank-Container läuft schon)*
@@ -125,6 +132,9 @@ uvicorn app.main:app --reload
 
 # Tests ausführen (seit Schritt 6: Docker muss laufen, Test-DB "hospital_test")
 pytest -v
+
+# Ersten Admin anlegen (Passwort wird verdeckt abgefragt)
+python -m app.create_admin admin@example.com
 
 # Wer belegt einen Port?
 Get-NetTCPConnection -LocalPort 5433 -State Listen
