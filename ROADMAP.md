@@ -100,7 +100,16 @@ Legende: `[x]` = erledigt ✅ · `[ ]` = offen
   - Anleitung und Pflege: **`DEPLOYMENT.md`**
   - Gelernt: Geheimnisse nur über die Zwischenablage (`| Set-Clipboard`, `Get-Clipboard`),
     nie auf Screenshots; nach „Reset password“ die neue Adresse auch bei Render eintragen
-- [ ] 13. README v1: Architektur-Diagramm, Live-Link, Startanleitung, Datenschutz-Hinweis 👉 *Hier geht es weiter*
+- [x] 13. README v1: Architektur-Diagramm, Live-Link, Startanleitung, Datenschutz-Hinweis ✅
+  - `README.md` auf **Englisch** (Visitenkarte für Recruiter): Live-Demo mit Demo-Logins,
+    Doppelbuchungsschutz als Ablauf-Diagramm, Architektur- und Datenmodell-Diagramm (Mermaid),
+    Schnellstart mit Docker, Datenschutz & Sicherheit, CI-Abzeichen
+  - Lizenz: **MIT** (`LICENSE`)
+  - Vor dem Veröffentlichen geprüft: keine Geheimnisse in der ganzen Git-Geschichte
+  - Neue Commits mit anonymer GitHub-E-Mail (`…@users.noreply.github.com`)
+  - Repo ist jetzt **öffentlich** 🎉
+
+**🏁 Meilenstein 1 geschafft: bewerbungsreif!**
 
 ---
 
@@ -108,7 +117,7 @@ Legende: `[x]` = erledigt ✅ · `[ ]` = offen
 
 *Ergebnis: klickbare App für Recruiter und Kunden*
 
-- [ ] 14. Vite-Setup, Ordnerstruktur, API-Anbindung ans Backend (keine Mock-Daten)
+- [ ] 14. Vite-Setup, Ordnerstruktur, API-Anbindung ans Backend (keine Mock-Daten) 👉 *Hier geht es weiter*
 - [ ] 15. Layout (Header, Footer) + Ärzteliste mit Filter und Suche
 - [ ] 16. Arzt-Detailansicht + Terminauswahl (Kalender)
 - [ ] 17. Login und Registrierung
