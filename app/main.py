@@ -9,7 +9,11 @@ from app.routers import appointments, auth, doctors, patients, slots, specialtie
 
 app = FastAPI(
     title="Hospital Booking API",
-    description="Terminbuchung für Krankenhäuser – Basis für AI Agent",
+    description=(
+        "Terminbuchung für Krankenhäuser – Basis für AI Agent.\n\n"
+        "**Demo-Projekt: Bitte keine echten Daten eingeben.** "
+        "Alle Patienten, Ärzte und Termine sind ausgedacht."
+    ),
     version="0.1.0",
 )
 

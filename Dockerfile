@@ -53,4 +53,6 @@ HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
 # Beim Start: erst die Datenbank auf den neuesten Stand bringen, dann den Server starten.
 # PORT: Hoster wie Render/Railway (Schritt 12) geben den Port so vor.
 # exec: uvicorn ersetzt die Shell -> bekommt "Stopp"-Signale direkt und fährt sauber herunter.
-CMD ["sh", "-c", "alembic upgrade head && exec uvicorn app.main:app --host 0.0.0.0 --port ${PORT}"]
+# --proxy-headers / --forwarded-allow-ips (Schritt 12): Beim Hoster steht ein "Proxy" vor
+# der App, der HTTPS entgegennimmt. So erfährt die App, dass der Besucher HTTPS benutzt.
+CMD ["sh", "-c", "alembic upgrade head && exec uvicorn app.main:app --host 0.0.0.0 --port ${PORT} --proxy-headers --forwarded-allow-ips='*'"]

@@ -4,6 +4,7 @@
 # Aufruf (im Projektordner, venv aktiv, Docker läuft):
 #     python -m app.seed            # nur wenn noch keine Ärzte/Patienten da sind
 #     python -m app.seed --reset    # vorher alles löschen (AUSSER Admin-Konten)
+#     python -m app.seed --days 20  # Slots für 20 statt 5 Werktage (z. B. Live-Demo)
 #
 # Alle Namen sind AUSGEDACHT, alle E-Mails enden auf "example.com"
 # (eine Domain, die es für Beispiele gibt – dort kommt nie eine Mail an).
@@ -115,7 +116,7 @@ def reset(session: Session) -> None:
     session.commit()
 
 
-def seed(session: Session, today: date | None = None) -> dict[str, int]:
+def seed(session: Session, today: date | None = None, workdays: int = WORKDAYS_AHEAD) -> dict[str, int]:
     """Legt alle Beispieldaten an und gibt zurück, wie viele es von jedem sind."""
     if session.exec(select(Doctor)).first() or session.exec(select(Patient)).first():
         raise SeedError("Datenbank ist nicht leer – zum Neu-Anlegen: python -m app.seed --reset")
@@ -157,10 +158,10 @@ def seed(session: Session, today: date | None = None) -> dict[str, int]:
                          role=UserRole.PATIENT, patient_id=patient.id))
         patients.append(patient)
 
-    # 4. Slots: jeder Arzt, die nächsten 5 Werktage, 9–12 Uhr im 30-Minuten-Takt
+    # 4. Slots: jeder Arzt, die nächsten Werktage (Standard 5), 9–12 Uhr im 30-Minuten-Takt
     slots_by_doctor = {doctor.id: [] for doctor in doctors}
     for doctor in doctors:
-        for day in next_workdays(today, WORKDAYS_AHEAD):
+        for day in next_workdays(today, workdays):
             for start, end in slot_times(day):
                 slot = Slot(doctor_id=doctor.id, start_time=start, end_time=end)
                 session.add(slot)
@@ -190,6 +191,8 @@ def seed(session: Session, today: date | None = None) -> dict[str, int]:
 def main() -> None:
     parser = argparse.ArgumentParser(description="Beispieldaten anlegen")
     parser.add_argument("--reset", action="store_true", help="vorher alles außer Admins löschen")
+    parser.add_argument("--days", type=int, default=WORKDAYS_AHEAD, choices=range(1, 61),
+                        metavar="1-60", help=f"Werktage mit Slots (Standard {WORKDAYS_AHEAD})")
     args = parser.parse_args()
 
     # Sicherung: Auf dem echten Server (Schritt 12) darf das NIE laufen
@@ -206,7 +209,7 @@ def main() -> None:
                 sys.exit("Abgebrochen – nichts gelöscht.")
             reset(session)
         try:
-            counts = seed(session)
+            counts = seed(session, workdays=args.days)
         except SeedError as error:
             sys.exit(str(error))
 

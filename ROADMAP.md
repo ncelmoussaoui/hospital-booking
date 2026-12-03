@@ -90,6 +90,13 @@ Legende: `[x]` = erledigt ✅ · `[ ]` = offen
     startet weiter nur die Datenbank
   - CI baut und startet das Image jetzt bei jedem Push (Job `docker`)
 - [ ] **12. ⭐ Deployment (z. B. Render, Railway oder Fly.io) → Live-Link** 👉 *Hier geht es weiter*
+  - Entscheidung: App bei **Render** (Free, Docker) + Datenbank bei **Neon** (Free), beide Frankfurt
+    (Render-eigene Gratis-DB wird nach 30 Tagen gelöscht → nicht geeignet)
+  - Code ist vorbereitet ✅: Datenbank-Adressen von Hostern werden automatisch umgewandelt,
+    Verbindungsprüfung (`pool_pre_ping`), Proxy-Header, Demo-Hinweis in `/docs`,
+    `JWT_SECRET_KEY` mind. 32 Zeichen, `python -m app.seed --days 20`
+  - Anleitung zum Einrichten: **`DEPLOYMENT.md`**
+  - Offen: Konten bei Neon + Render anlegen, Live-Link testen
 - [ ] 13. README v1: Architektur-Diagramm, Live-Link, Startanleitung, Datenschutz-Hinweis
 
 ---
