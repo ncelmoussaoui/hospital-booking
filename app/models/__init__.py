@@ -5,7 +5,7 @@
 from .specialty import Specialty, SpecialtyCreate, SpecialtyRead, SpecialtyUpdate
 from .patient import Patient, PatientCreate, PatientRead, PatientUpdate
 from .doctor import Doctor, DoctorCreate, DoctorRead, DoctorUpdate
-from .slot import Slot, SlotStatus
+from .slot import Slot, SlotCreate, SlotRead, SlotStatus
 from .appointment import Appointment, AppointmentStatus
 
 __all__ = [
@@ -22,6 +22,8 @@ __all__ = [
     "DoctorRead",
     "DoctorUpdate",
     "Slot",
+    "SlotCreate",
+    "SlotRead",
     "SlotStatus",
     "Appointment",
     "AppointmentStatus",

@@ -39,8 +39,13 @@ Legende: `[x]` = erledigt ✅ · `[ ]` = offen
   - E-Mail wird geprüft (`EmailStr`, Paket `email-validator`), Geburtsdatum nicht in der Zukunft
   - Versichertennummer eindeutig (409), Patient mit Terminen nicht löschbar (409)
   - Fehler behoben: `Appointment.created_at` jetzt mit Zeitzone (UTC)
-- [ ] **5. Termin-Slots anlegen und freie Termine anzeigen + Tests** 👉 *Hier geht es weiter*
-- [ ] 6. ⭐ Buchung + Doppelbuchungsschutz + Test für gleichzeitige Buchungen
+- [x] 5. Termin-Slots anlegen und freie Termine anzeigen + Tests ✅
+  - Endpunkte `/slots` in `app/routers/slots.py`, 23 neue Tests (insgesamt 61)
+  - Freie Termine suchen: `/slots?doctor_id=1&status=available&start_from=…&start_until=…`
+  - Zeiten nur MIT Zeitzone (sonst 422), Speicherung und Antwort in UTC
+  - Überschneidungs-Schutz pro Arzt (409): `A.start < B.end UND A.end > B.start`
+  - Gebuchter Slot kann nicht gelöscht werden (409)
+- [ ] **6. ⭐ Buchung + Doppelbuchungsschutz + Test für gleichzeitige Buchungen** 👉 *Hier geht es weiter*
 - [ ] 7. Termine stornieren und umbuchen
 - [ ] 8. Login und Rollen (Patient, Arzt, Admin) mit JWT und gehashten Passwörtern
 - [ ] 9. Fehlerbehandlung, Validierung, Testdaten-Skript (Seed)

@@ -1,6 +1,6 @@
 from fastapi import FastAPI
 
-from app.routers import doctors, patients, specialties
+from app.routers import doctors, patients, slots, specialties
 
 # Die Tabellen legt NICHT mehr die App an, sondern Alembic:
 #   alembic upgrade head
@@ -16,6 +16,7 @@ app = FastAPI(
 app.include_router(specialties.router)
 app.include_router(doctors.router)
 app.include_router(patients.router)
+app.include_router(slots.router)
 
 @app.get("/health")
 def health_check():
