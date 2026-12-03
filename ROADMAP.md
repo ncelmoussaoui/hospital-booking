@@ -1,6 +1,6 @@
 # 🏥 Roadmap: Terminbuchung für Krankenhäuser
 
-**Stand:** 02.12.2026
+**Stand:** 03.12.2026
 **Ziel:** Portfolio-Projekt, das nach jedem Meilenstein vorzeigbar ist
 **Stack:** FastAPI · PostgreSQL · Docker · pgvector · LLM-Agent · React
 
@@ -34,8 +34,12 @@ Legende: `[x]` = erledigt ✅ · `[ ]` = offen
   - Endpunkte in `app/routers/` (`/specialties`, `/doctors?specialty_id=…`)
   - 22 Tests mit SQLite im Arbeitsspeicher (`tests/`), laufen ohne Docker
   - Merken für Schritt 5: SQLModel verlangt Zeitangaben **mit Zeitzone** (`timezone.utc`)
-- [ ] **4. Patienten: CRUD-Endpunkte + Tests** 👉 *Hier geht es weiter*
-- [ ] 5. Termin-Slots anlegen und freie Termine anzeigen + Tests
+- [x] 4. Patienten: CRUD-Endpunkte + Tests ✅
+  - Endpunkte `/patients` in `app/routers/patients.py`, 16 neue Tests (insgesamt 38)
+  - E-Mail wird geprüft (`EmailStr`, Paket `email-validator`), Geburtsdatum nicht in der Zukunft
+  - Versichertennummer eindeutig (409), Patient mit Terminen nicht löschbar (409)
+  - Fehler behoben: `Appointment.created_at` jetzt mit Zeitzone (UTC)
+- [ ] **5. Termin-Slots anlegen und freie Termine anzeigen + Tests** 👉 *Hier geht es weiter*
 - [ ] 6. ⭐ Buchung + Doppelbuchungsschutz + Test für gleichzeitige Buchungen
 - [ ] 7. Termine stornieren und umbuchen
 - [ ] 8. Login und Rollen (Patient, Arzt, Admin) mit JWT und gehashten Passwörtern

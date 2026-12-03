@@ -3,7 +3,7 @@
 # __all__ steuert, was bei `from app.models import *` exportiert wird (und für IDEs/Autocomplete).
 # Wichtig: Alembic importiert dieses Paket – nur Tabellen, die hier stehen, kennt es.
 from .specialty import Specialty, SpecialtyCreate, SpecialtyRead, SpecialtyUpdate
-from .patient import Patient
+from .patient import Patient, PatientCreate, PatientRead, PatientUpdate
 from .doctor import Doctor, DoctorCreate, DoctorRead, DoctorUpdate
 from .slot import Slot, SlotStatus
 from .appointment import Appointment, AppointmentStatus
@@ -14,6 +14,9 @@ __all__ = [
     "SpecialtyRead",
     "SpecialtyUpdate",
     "Patient",
+    "PatientCreate",
+    "PatientRead",
+    "PatientUpdate",
     "Doctor",
     "DoctorCreate",
     "DoctorRead",
