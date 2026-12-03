@@ -23,3 +23,6 @@ __pycache__/
 .github/
 tests/
 *.md
+
+# Frontend hat ein eigenes Build (Schritt 14) – gehört nicht ins Backend-Image
+frontend/

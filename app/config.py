@@ -19,6 +19,16 @@ class Settings(BaseSettings):
     JWT_ALGORITHM: str = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 60
 
+    # Frontend (Schritt 14): Von welchen Webseiten darf der Browser die API aufrufen? (CORS)
+    # Mehrere Adressen mit Komma trennen. Standard = Vite-Entwicklungsserver.
+    # Live kommt später die Adresse des Frontends dazu (Schritt 19).
+    CORS_ORIGINS: str = "http://localhost:5173,http://127.0.0.1:5173"
+
+    @property
+    def cors_origins(self) -> list[str]:
+        """CORS_ORIGINS als Liste, ohne Leerzeichen und ohne "/" am Ende."""
+        return [o.strip().rstrip("/") for o in self.CORS_ORIGINS.split(",") if o.strip()]
+
     # Werte kommen aus der Datei .env (Pydantic-v2-Schreibweise)
     model_config = SettingsConfigDict(env_file=".env")
 

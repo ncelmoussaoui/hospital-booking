@@ -117,8 +117,17 @@ Legende: `[x]` = erledigt ✅ · `[ ]` = offen
 
 *Ergebnis: klickbare App für Recruiter und Kunden*
 
-- [ ] 14. Vite-Setup, Ordnerstruktur, API-Anbindung ans Backend (keine Mock-Daten) 👉 *Hier geht es weiter*
-- [ ] 15. Layout (Header, Footer) + Ärzteliste mit Filter und Suche
+- [x] 14. Vite-Setup, Ordnerstruktur, API-Anbindung ans Backend (keine Mock-Daten) ✅
+  - Ordner `frontend/`: React 19 + **TypeScript** + Vite 8 (Anleitung: `frontend/README.md`)
+  - Ordnerstruktur: `api/` (Anbindung), `hooks/` (Daten laden), `components/`, `pages/`, `test/`
+  - `api/client.ts`: EINE Stelle für alle API-Aufrufe, Fehler als `ApiError` mit HTTP-Status
+  - Daten laden mit **TanStack Query** (Laden, Fehler, Zwischenspeichern)
+  - Startseite zeigt echte Fachgebiete + Ärzte aus der API, mit „Erneut versuchen“ bei Fehlern
+  - Backend: **CORS** erlaubt Aufrufe vom Frontend (`CORS_ORIGINS`, Standard `localhost:5173`)
+  - Tests: 9 Frontend-Tests (Vitest), 6 neue Backend-Tests (insgesamt 154)
+  - CI: neuer Job `frontend` (Lint, Tests, TypeScript + Build)
+  - ⚠️ Alles mit `VITE_` landet im Browser → nie Geheimnisse in Frontend-`.env`-Dateien
+- [ ] 15. Layout (Header, Footer) + Ärzteliste mit Filter und Suche 👉 *Hier geht es weiter*
 - [ ] 16. Arzt-Detailansicht + Terminauswahl (Kalender)
 - [ ] 17. Login und Registrierung
 - [ ] 18. Buchungsformular, Bestätigung, „Meine Termine“ mit Stornieren
@@ -180,6 +189,11 @@ python -m app.create_admin admin@example.com
 # Beispieldaten anlegen (Demo-Passwort: demo1234) / alles neu (Admins bleiben)
 python -m app.seed
 python -m app.seed --reset
+
+# Frontend (Schritt 14) – Backend muss laufen, dann: http://localhost:5173
+cd frontend
+npm run dev
+npm test
 
 # Wer belegt einen Port?
 Get-NetTCPConnection -LocalPort 5433 -State Listen

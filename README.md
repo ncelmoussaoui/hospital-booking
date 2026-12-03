@@ -123,7 +123,8 @@ erDiagram
 | API | FastAPI, Pydantic, Uvicorn |
 | Database | PostgreSQL (16 locally / in CI, 18 on Neon), SQLModel / SQLAlchemy, Alembic migrations |
 | Security | JWT (PyJWT), Argon2 (pwdlib), role-based permissions |
-| Tests | pytest — 148 tests against a real PostgreSQL, incl. concurrency tests |
+| Frontend *(in progress)* | React 19, TypeScript, Vite, TanStack Query |
+| Tests | pytest — 154 tests against a real PostgreSQL, incl. concurrency tests · Vitest + Testing Library |
 | DevOps | Docker (multi-stage, non-root), docker compose, GitHub Actions, uv |
 | Hosting | Render (app) + Neon (database), both in the EU |
 
@@ -169,11 +170,25 @@ uv run python -m app.seed     # demo data
 uv run uvicorn app.main:app --reload
 ```
 
+### Frontend (React)
+
+Requires Node.js 24. With the API running on port 8000:
+
+```bash
+cd frontend
+npm install
+npm run dev     # → http://localhost:5173
+```
+
+Details: [frontend/README.md](frontend/README.md).
+
 ### Run the tests
 
 ```bash
 docker compose up -d   # tests use their own database "hospital_test" (created automatically)
 uv run pytest -v
+
+cd frontend && npm test
 ```
 
 ## 📁 Project structure
@@ -192,7 +207,8 @@ app/
 └── create_admin.py    first admin:    python -m app.create_admin <email>
 migrations/            Alembic database migrations
 tests/                 pytest tests (real PostgreSQL)
-.github/workflows/     CI: tests, migration check, Docker build
+frontend/              React + TypeScript app (Vite)
+.github/workflows/     CI: tests, migration check, Docker build, frontend lint/test/build
 Dockerfile             production image
 DEPLOYMENT.md          step-by-step deployment guide (German)
 ROADMAP.md             project plan and progress (German)
@@ -207,6 +223,8 @@ ROADMAP.md             project plan and progress (German)
   never committed; a key shorter than 32 characters stops the app from starting.
 - SQL logging is off by default so patient data does not end up in logs.
 - Error responses never contain stack traces or database details.
+- **CORS:** browsers may call the API only from the configured frontend addresses
+  (`CORS_ORIGINS`); logins use a bearer token, not cookies.
 - The Docker image runs as a non-root user and contains no `.env` file or tests.
 - App and database are hosted in **Frankfurt (EU)**.
 

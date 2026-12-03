@@ -5,6 +5,7 @@
 #      und prüfen, ob Models und Datenbank zusammenpassen
 #   3. Alle Tests (gegen eine echte PostgreSQL wie lokal)
 #   4. Parallel: Docker-Image bauen und starten (Job "docker", Schritt 11)
+#   5. Parallel: Frontend prüfen und bauen (Job "frontend", Schritt 14)
 # Ergebnis auf GitHub: grüner Haken ✓ oder rotes Kreuz ✗ am Commit.
 name: Tests
 
@@ -102,3 +103,35 @@ jobs:
       - name: Bei Fehler die Logs zeigen
         if: failure()
         run: docker compose --profile app logs
+
+  # Schritt 14: Frontend prüfen – Code-Regeln (Lint), Tests, TypeScript + Build.
+  # Läuft parallel zu den anderen Jobs und braucht kein Backend.
+  frontend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: frontend
+
+    steps:
+      - name: Code holen
+        uses: actions/checkout@v7
+
+      - name: Node.js installieren
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Pakete installieren (genau die Versionen aus package-lock.json)
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Tests
+        run: npm test
+
+      - name: TypeScript prüfen + bauen
+        run: npm run build
