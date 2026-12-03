@@ -1,0 +1,74 @@
+# CI (Schritt 10): Bei jedem Push auf main und bei jedem Pull Request
+# startet GitHub einen frischen Linux-Rechner und prüft das Projekt:
+#   1. Pakete genau nach uv.lock installieren
+#   2. Migrationen: von Null aufbauen, ganz zurückrollen, wieder aufbauen,
+#      und prüfen, ob Models und Datenbank zusammenpassen
+#   3. Alle Tests (gegen eine echte PostgreSQL wie lokal)
+# Ergebnis auf GitHub: grüner Haken ✓ oder rotes Kreuz ✗ am Commit.
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+# Der CI-Lauf darf den Code nur LESEN, nichts ändern (Sicherheit)
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    # Eine PostgreSQL-Datenbank nur für diesen Lauf – wie unser docker-compose.yml,
+    # aber auf Port 5432. Wird nach dem Lauf weggeworfen.
+    services:
+      db:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: hospital
+          POSTGRES_PASSWORD: hospital
+          POSTGRES_DB: hospital
+        ports:
+          - 5432:5432
+        # Warten, bis die Datenbank wirklich bereit ist
+        options: >-
+          --health-cmd "pg_isready -U hospital -d hospital"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    # Ersetzt die .env-Datei (die ist nicht auf GitHub – und soll es auch nicht sein)
+    env:
+      DATABASE_URL: postgresql+psycopg://hospital:hospital@localhost:5432/hospital
+      APP_ENV: ci
+
+    steps:
+      - name: Code holen
+        uses: actions/checkout@v7
+
+      - name: uv und Python installieren
+        uses: astral-sh/setup-uv@v10
+        with:
+          python-version: "3.14"
+
+      - name: Pakete installieren (genau die Versionen aus uv.lock)
+        run: uv sync --locked
+
+      - name: Geheimen Schlüssel nur für diesen Lauf erzeugen
+        # Zufällig bei jedem Lauf -> es gibt nichts Geheimes im Repository
+        run: |
+          key="$(openssl rand -hex 32)"
+          echo "::add-mask::$key"
+          echo "JWT_SECRET_KEY=$key" >> "$GITHUB_ENV"
+
+      - name: Migrationen prüfen (hoch, runter, hoch, passen die Models?)
+        run: |
+          uv run alembic upgrade head
+          uv run alembic downgrade base
+          uv run alembic upgrade head
+          uv run alembic check
+
+      - name: Tests
+        run: uv run pytest -v

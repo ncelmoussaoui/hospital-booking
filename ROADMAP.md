@@ -76,8 +76,13 @@ Legende: `[x]` = erledigt ✅ · `[ ]` = offen
   - Seed: `python -m app.seed` → 6 Fachgebiete, 8 Ärzte, 5 Patienten, 240 Slots, 5 Termine,
     Demo-Passwort `demo1234` (mit `--reset`: vorher alles außer Admins löschen)
   - 25 neue Tests (insgesamt 143)
-- [ ] **10. CI mit GitHub Actions (Tests bei jedem Push)** 👉 *Hier geht es weiter*
-- [ ] 11. Dockerfile fürs Backend, Backend + DB zusammen in `docker-compose`
+- [x] 10. CI mit GitHub Actions (Tests bei jedem Push) ✅
+  - `.github/workflows/tests.yml`: bei jedem Push auf `main` und bei Pull Requests
+  - Eigene PostgreSQL im CI-Lauf, Pakete genau nach `uv.lock`
+  - Migrationen werden geprüft: hoch → ganz runter → hoch → `alembic check`
+  - `JWT_SECRET_KEY` wird pro Lauf zufällig erzeugt (nichts Geheimes im Repo)
+  - Ergebnis ansehen: GitHub → Reiter „Actions“ oder `gh run list`
+- [ ] **11. Dockerfile fürs Backend, Backend + DB zusammen in `docker-compose`** 👉 *Hier geht es weiter*
       *(teilweise vorbereitet: Datenbank-Container läuft schon)*
 - [ ] 12. ⭐ Deployment (z. B. Render, Railway oder Fly.io) → Live-Link
 - [ ] 13. README v1: Architektur-Diagramm, Live-Link, Startanleitung, Datenschutz-Hinweis
