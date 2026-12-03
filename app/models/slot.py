@@ -8,7 +8,7 @@
 #
 # Gleiches Muster wie bei Doctor/Patient: Base / Tabelle / Create / Read.
 # (Ein Update gibt es nicht: Umbuchen kommt in Schritt 7.)
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from enum import Enum
 from typing import Optional
 
@@ -20,6 +20,11 @@ class SlotStatus(str, Enum):
     AVAILABLE = "available"
     BOOKED = "booked"
     CANCELLED = "cancelled"
+
+
+# Schritt 9: sinnvolle Länge eines Termins
+MIN_DURATION = timedelta(minutes=5)
+MAX_DURATION = timedelta(hours=8)
 
 
 class SlotBase(SQLModel):
@@ -43,6 +48,8 @@ class SlotCreate(SlotBase):
     def check_times(self):
         if self.end_time <= self.start_time:
             raise ValueError("end_time muss nach start_time liegen")
+        if not MIN_DURATION <= self.end_time - self.start_time <= MAX_DURATION:
+            raise ValueError("Ein Slot muss zwischen 5 Minuten und 8 Stunden lang sein")
         if self.start_time <= datetime.now(timezone.utc):
             raise ValueError("Slots können nur für die Zukunft angelegt werden")
         return self

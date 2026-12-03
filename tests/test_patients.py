@@ -120,7 +120,7 @@ def test_update_patient_birth_date_in_future_gives_422(client):
 
 
 def test_update_unknown_patient_gives_404(client):
-    assert client.patch("/patients/999", json={"phone": "123"}).status_code == 404
+    assert client.patch("/patients/999", json={"phone": "0170 1234567"}).status_code == 404
 
 
 # --- Löschen ---------------------------------------------------------------

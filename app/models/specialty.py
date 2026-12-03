@@ -9,10 +9,16 @@
 #   SpecialtyRead   = was die API zurückgibt (mit id)
 #   SpecialtyUpdate = für PATCH: alle Felder optional
 from typing import Optional
+
+from pydantic import ConfigDict
 from sqlmodel import SQLModel, Field
 
 
 class SpecialtyBase(SQLModel):
+    # Schritt 9: Leerzeichen am Anfang/Ende entfernen ("  Anna " -> "Anna").
+    # Eine Eingabe nur aus Leerzeichen wird dadurch leer -> 422.
+    model_config = ConfigDict(str_strip_whitespace=True)
+
     name: str = Field(min_length=1, max_length=100)
     description: Optional[str] = None
 
@@ -31,5 +37,9 @@ class SpecialtyRead(SpecialtyBase):
 
 
 class SpecialtyUpdate(SQLModel):
+    # Schritt 9: Leerzeichen am Anfang/Ende entfernen ("  Anna " -> "Anna").
+    # Eine Eingabe nur aus Leerzeichen wird dadurch leer -> 422.
+    model_config = ConfigDict(str_strip_whitespace=True)
+
     name: Optional[str] = Field(default=None, min_length=1, max_length=100)
     description: Optional[str] = None

@@ -67,8 +67,16 @@ Legende: `[x]` = erledigt ✅ · `[ ]` = offen
   - Erster Admin: `python -m app.create_admin admin@example.com`
   - Geheimer Schlüssel `JWT_SECRET_KEY` in `.env` (nicht auf GitHub!)
   - 33 neue Tests (insgesamt 118), Gegenprobe: 5 ausgebaute Prüfungen → jedes Mal rot
-- [ ] **9. Fehlerbehandlung, Validierung, Testdaten-Skript (Seed)** 👉 *Hier geht es weiter*
-- [ ] 10. CI mit GitHub Actions (Tests bei jedem Push)
+- [x] 9. Fehlerbehandlung, Validierung, Testdaten-Skript (Seed) ✅
+  - Zentrale Fehler-Handler (`app/errors.py`): unerwartete Fehler → 500 als JSON ohne Interna,
+    übersehene DB-Konflikte → 409
+  - SQL-Log standardmäßig aus (Datenschutz), einschaltbar mit `SQL_ECHO=true` in `.env`
+  - Strengere Prüfungen: Leerzeichen am Rand weg, Geburtsdatum ab 1900, Telefonformat,
+    Versichertennummer vereinheitlicht, Slot 5 Min. bis 8 Std.
+  - Seed: `python -m app.seed` → 6 Fachgebiete, 8 Ärzte, 5 Patienten, 240 Slots, 5 Termine,
+    Demo-Passwort `demo1234` (mit `--reset`: vorher alles außer Admins löschen)
+  - 25 neue Tests (insgesamt 143)
+- [ ] **10. CI mit GitHub Actions (Tests bei jedem Push)** 👉 *Hier geht es weiter*
 - [ ] 11. Dockerfile fürs Backend, Backend + DB zusammen in `docker-compose`
       *(teilweise vorbereitet: Datenbank-Container läuft schon)*
 - [ ] 12. ⭐ Deployment (z. B. Render, Railway oder Fly.io) → Live-Link
@@ -135,6 +143,10 @@ pytest -v
 
 # Ersten Admin anlegen (Passwort wird verdeckt abgefragt)
 python -m app.create_admin admin@example.com
+
+# Beispieldaten anlegen (Demo-Passwort: demo1234) / alles neu (Admins bleiben)
+python -m app.seed
+python -m app.seed --reset
 
 # Wer belegt einen Port?
 Get-NetTCPConnection -LocalPort 5433 -State Listen

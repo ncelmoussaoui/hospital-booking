@@ -3,6 +3,8 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 class Settings(BaseSettings):
     DATABASE_URL: str
     APP_ENV: str = "development"
+    # SQL-Abfragen im Terminal anzeigen? Standard: aus (Datenschutz, siehe database.py)
+    SQL_ECHO: bool = False
     # Eigene Datenbank nur für die Tests (wird bei jedem Test geleert!).
     # Leer lassen = gleiche Adresse wie DATABASE_URL, aber Datenbank "hospital_test".
     TEST_DATABASE_URL: str | None = None

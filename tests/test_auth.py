@@ -214,7 +214,7 @@ def world(client, cardiology, login_as):
             "/patients",
             json={
                 "first_name": "P", "last_name": last, "birth_date": "1990-01-01",
-                "insurance_number": number, "email": f"{last}@example.com", "phone": "123",
+                "insurance_number": number, "email": f"{last}@example.com", "phone": "0170 1111111",
             },
         ).json()
 
@@ -273,9 +273,9 @@ def test_patient_books_only_for_self(client, world):
 def test_patient_sees_only_own_patient_data(client, world):
     assert client.get(f"/patients/{world['alice']['id']}", headers=world["as_alice"]).status_code == 200
     assert client.get(f"/patients/{world['bob']['id']}", headers=world["as_alice"]).status_code == 403
-    change_bob = client.patch(f"/patients/{world['bob']['id']}", json={"phone": "999"}, headers=world["as_alice"])
+    change_bob = client.patch(f"/patients/{world['bob']['id']}", json={"phone": "0170 9999999"}, headers=world["as_alice"])
     assert change_bob.status_code == 403
-    change_self = client.patch(f"/patients/{world['alice']['id']}", json={"phone": "999"}, headers=world["as_alice"])
+    change_self = client.patch(f"/patients/{world['alice']['id']}", json={"phone": "0170 9999999"}, headers=world["as_alice"])
     assert change_self.status_code == 200
 
 
