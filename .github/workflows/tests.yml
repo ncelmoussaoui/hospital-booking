@@ -4,6 +4,7 @@
 #   2. Migrationen: von Null aufbauen, ganz zurückrollen, wieder aufbauen,
 #      und prüfen, ob Models und Datenbank zusammenpassen
 #   3. Alle Tests (gegen eine echte PostgreSQL wie lokal)
+#   4. Parallel: Docker-Image bauen und starten (Job "docker", Schritt 11)
 # Ergebnis auf GitHub: grüner Haken ✓ oder rotes Kreuz ✗ am Commit.
 name: Tests
 
@@ -73,3 +74,31 @@ jobs:
 
       - name: Tests
         run: uv run pytest -v
+
+  # Schritt 11: Lässt sich das Docker-Image bauen, und startet die App darin?
+  # Läuft parallel zum Test-Job.
+  docker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Code holen
+        uses: actions/checkout@v7
+
+      - name: Geheimen Schlüssel nur für diesen Lauf erzeugen
+        run: |
+          key="$(openssl rand -hex 32)"
+          echo "::add-mask::$key"
+          echo "JWT_SECRET_KEY=$key" >> "$GITHUB_ENV"
+
+      - name: Image bauen, App + Datenbank starten (wartet, bis beide "healthy" sind)
+        run: docker compose --profile app up -d --build --wait
+
+      - name: Antwortet die App?
+        run: |
+          curl --fail --silent --show-error http://localhost:8000/health
+          curl --fail --silent --show-error --output /dev/null http://localhost:8000/docs
+
+      - name: Bei Fehler die Logs zeigen
+        if: failure()
+        run: docker compose --profile app logs

@@ -1,3 +1,10 @@
+# Zwei Dienste:
+#   db  – PostgreSQL (wie bisher). Start: docker compose up -d
+#   api – unser Backend als Container (Schritt 11). Gehört zum Profil "app",
+#         startet also NUR, wenn man es ausdrücklich verlangt:
+#             docker compose --profile app up -d --build
+#         So bleibt der gewohnte Weg (Datenbank in Docker + `uvicorn --reload`
+#         lokal) unverändert, und Port 8000 wird nicht plötzlich belegt.
 services:
   db:
     image: postgres:16-alpine
@@ -16,6 +23,25 @@ services:
       interval: 5s
       timeout: 5s
       retries: 5
+
+  api:
+    profiles: ["app"]
+    build: .
+    container_name: hospital_api
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy   # erst starten, wenn die Datenbank bereit ist
+    environment:
+      # Im Docker-Netz heißt der Datenbank-Rechner "db" und hat Port 5432
+      # (5433 gilt nur von deinem Windows-Rechner aus).
+      DATABASE_URL: postgresql+psycopg://hospital:hospital@db:5432/hospital
+      # Kommt aus deiner .env-Datei; fehlt er, bricht Docker mit dieser Meldung ab.
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY:?JWT_SECRET_KEY fehlt in .env}
+      APP_ENV: development
+    ports:
+      # Standard 8000; anderer Port z. B. mit: $env:API_PORT=8001 (vor dem Start)
+      - "${API_PORT:-8000}:8000"
 
 volumes:
   postgres_data:

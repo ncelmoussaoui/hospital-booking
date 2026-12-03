@@ -82,9 +82,14 @@ Legende: `[x]` = erledigt ✅ · `[ ]` = offen
   - Migrationen werden geprüft: hoch → ganz runter → hoch → `alembic check`
   - `JWT_SECRET_KEY` wird pro Lauf zufällig erzeugt (nichts Geheimes im Repo)
   - Ergebnis ansehen: GitHub → Reiter „Actions“ oder `gh run list`
-- [ ] **11. Dockerfile fürs Backend, Backend + DB zusammen in `docker-compose`** 👉 *Hier geht es weiter*
-      *(teilweise vorbereitet: Datenbank-Container läuft schon)*
-- [ ] 12. ⭐ Deployment (z. B. Render, Railway oder Fly.io) → Live-Link
+- [x] 11. Dockerfile fürs Backend, Backend + DB zusammen in `docker-compose` ✅
+  - `Dockerfile` (zwei Stufen, läuft als Benutzer `appuser` statt root, Healthcheck auf `/health`)
+  - Beim Start laufen automatisch die Migrationen (`alembic upgrade head`), Port über `PORT`
+  - `.dockerignore`: `.env`, Screenshots und Tests kommen NICHT ins Image
+  - `docker-compose.yml`: neuer Dienst `api` im Profil `app` → `docker compose up -d`
+    startet weiter nur die Datenbank
+  - CI baut und startet das Image jetzt bei jedem Push (Job `docker`)
+- [ ] **12. ⭐ Deployment (z. B. Render, Railway oder Fly.io) → Live-Link** 👉 *Hier geht es weiter*
 - [ ] 13. README v1: Architektur-Diagramm, Live-Link, Startanleitung, Datenschutz-Hinweis
 
 ---
@@ -129,6 +134,10 @@ Legende: `[x]` = erledigt ✅ · `[ ]` = offen
 # Datenbank starten / Status prüfen
 docker compose up -d
 docker compose ps
+
+# App + Datenbank komplett in Docker (baut das Image neu) / App-Container stoppen
+docker compose --profile app up -d --build
+docker compose --profile app stop api
 
 # Datenbank auf den neuesten Stand bringen (Tabellen anlegen/ändern)
 alembic upgrade head

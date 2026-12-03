@@ -1,0 +1,25 @@
+# Was NICHT ins Docker-Image kopiert wird (Schritt 11).
+# Wichtigster Grund: Geheimnisse und private Dateien gehören nie in ein Image –
+# wer das Image hat, könnte sie sonst herauslesen.
+
+# Geheimnisse
+.env
+.env.*
+!.env.example
+
+# Private Screenshots
+bild/
+*.png
+
+# Lokale Umgebung und Zwischendateien (werden im Image neu erzeugt)
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+*.egg-info/
+
+# Nicht nötig, um die App zu betreiben
+.git/
+.github/
+tests/
+*.md
